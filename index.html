@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Love Dad Terminal</title>
+  <style>
+  :root{
+    --bg:#0f1220;
+    --card:#0b0f1a;
+    --text:#e6e8ef;
+    --muted:#8a90a6;
+    --accent:#ff4d6d;
+    --green:#2ee6a6;
+    --blue:#7aa2f7;
+    --shadow:0 20px 50px rgba(0,0,0,.5);
+  }
+  *{ box-sizing:border-box }
+
+  body{
+    margin:0;
+    min-height:100svh; /* รองรับ mobile viewport */
+    display:grid;
+    place-items:center;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background:linear-gradient(135deg, var(--bg), #151a2e);
+    color:var(--text);
+    font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  .window{
+    width:min(800px, 100%);
+    max-height: calc(100svh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    background:var(--card);
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,.06);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .titlebar{
+    display:flex; align-items:center; gap:8px;
+    padding:12px 16px;
+    background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+    border-bottom:1px solid rgba(255,255,255,.06);
+    position:sticky; top:0; z-index:1;
+  }
+  .dot{ width:12px; height:12px; border-radius:50% }
+  .dot.red{ background:#ff5f56 }
+  .dot.yellow{ background:#ffbd2e }
+  .dot.green{ background:#27c93f }
+  .filename{ margin-left:8px; font-size:14px; color:var(--muted) }
+
+  .console{
+    padding:20px;
+    font-size: clamp(15px, 2.8vw, 18px); /* อ่านง่ายทุกจอ */
+    line-height:1.65;
+    min-height:300px;
+    white-space:pre-wrap;
+    overflow:auto; /* ให้เลื่อนในมือถือได้ */
+    -webkit-overflow-scrolling: touch; /* เพิ่มความลื่น iOS */
+  }
+  .cursor{
+    display:inline-block;
+    width:0.6ch;
+    height:1.1em;
+    vertical-align:-0.2em;
+    background:var(--accent);
+    animation:blink 1s infinite;
+    margin-left:2px;
+  }
+  @keyframes blink{
+    0%,50%{ opacity:1 }
+    51%,100%{ opacity:0 }
+  }
+
+  .footer{
+    padding:12px 16px;
+    border-top:1px dashed rgba(255,255,255,.08);
+    color:var(--muted);
+    font-size:13px;
+    flex:0 0 auto;
+  }
+  .badge{
+    display:inline-block; padding:4px 10px;
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:999px; margin-right:8px;
+  }
+
+  /* มือถือ: ลดรัศมี/ระยะขอบ เพิ่มพื้นที่เนื้อหา */
+  @media (max-width: 480px){
+    .window{ border-radius:12px }
+    .titlebar{ padding:10px 12px }
+    .console{ padding:16px }
+    .footer{ padding:10px 12px; font-size:12px }
+    .filename{ font-size:13px }
+  }
+
+  /* เคารพการตั้งค่าลดแอนิเมชันของผู้ใช้ */
+  @media (prefers-reduced-motion: reduce){
+    .cursor{ animation: none }
+  }
+  </style>
+</head>
+<body>
+  <div class="window" aria-live="polite">
+    <div class="titlebar">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="filename">จากท๊อปเองงงงง❤</span>
+    </div>
+    <div class="console" id="console" role="log" aria-label="ข้อความถึงพ่อ"></div>
+    <div class="footer">
+      <span class="badge">#รักเสมอ</span>
+      <span class="badge">แตะเพื่อข้ามการพิมพ์</span>
+    </div>
+  </div>
+
+<script>
+const lines = [
+  "สุขสันต์วันเกิด 60 ปีนะครับป๊า 🎂✨",
+  "ท๊อปอยากบอกว่ารู้สึกโชคดีมากๆ ที่ได้เกิดมาเป็นลูกป๊า ป๊าเป็นทั้งฮีโร่ของบ้าน และเป็นที่พึ่งที่ดี",
+  "ที่สุดในชีวิต ขอบคุณป๊าที่คอยสอน คอยดูแล และทำให้ครอบครัวอบอุ่นเสมอครับ",
+  "",
+  "แม้ว่าวันที่ 21 ป๊าจะอายุครบ 60 แล้ว แต่สำหรับท๊อป ป๊าก็ยังเป็นป๊าที่เข้มแข็ง อบอุ่น และใจดีที่สุดเหมือน",
+  "เดิม ท๊อปขอให้ป๊ามีสุขภาพแข็งแรง มีความสุขในทุกๆวัน ได้ทำสิ่งที่อยากทำ และยิ้มเยอะๆ ตลอดไป",
+  "รักป๊ามากที่สุดนะครับ ❤️"
+];
+
+let i=0, j=0;
+const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const speed = prefersReduced ? 10 : 40;     // เร็วขึ้นหากลดแอนิเมชัน
+const lineDelay = prefersReduced ? 150 : 300;
+
+const consoleEl = document.getElementById("console");
+const cursor = document.createElement("span");
+cursor.className="cursor";
+consoleEl.appendChild(cursor);
+
+let skipped = false;
+function scrollToBottom(){
+  // เลื่อนให้เห็นข้อความล่าสุดบนมือถือ
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+
+function flushAll(){
+  // แสดงทุกบรรทัดทันที (เมื่อแตะหน้าจอ)
+  const html = lines.map(l => l === "" ? "<br>" : l).join("<br>");
+  cursor.insertAdjacentHTML("beforebegin", html + "<br>");
+  i = lines.length; j = 0; skipped = true;
+  scrollToBottom();
+}
+
+function type(){
+  if(i < lines.length){
+    if(skipped){ return; }
+    if(j < lines[i].length){
+      cursor.insertAdjacentText("beforebegin", lines[i][j]);
+      j++;
+      scrollToBottom();
+      setTimeout(type, speed);
+    } else {
+      cursor.insertAdjacentHTML("beforebegin", "<br>");
+      i++; j = 0;
+      scrollToBottom();
+      setTimeout(type, lineDelay);
+    }
+  }
+}
+
+type();
+
+// แตะ/คลิกเพื่อข้ามการพิมพ์
+document.addEventListener("click", flushAll, { once:true, passive:true });
+document.addEventListener("touchstart", flushAll, { once:true, passive:true });
+</script>
+</body>
+</html>
